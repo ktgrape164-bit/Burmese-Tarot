@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arcana Light — Free Tarot Readings</title>
+<meta name="description" content="Draw a daily card or a Past–Present–Future spread. Free, simple, and private." />
+<style>
+  :root {
+    --bg: #0f0f12;
+    --fg: #f3f3f7;
+    --muted: #b8b8c2;
+    --accent: #8dd3ff;
+    --accent2: #caa9ff;
+    --card: #1a1a21;
+    --ring: #2b2b35;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{
+    margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+    color:var(--fg);
+    background:
+      radial-gradient(80vw 60vh at 10% 0%, rgba(141,211,255,.08), transparent 60%),
+      radial-gradient(60vw 50vh at 90% 20%, rgba(202,169,255,.07), transparent 60%),
+      var(--bg);
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:24px}
+  header{display:flex; gap:16px; align-items:center; justify-content:space-between; margin-bottom:16px}
+  h1{font-size:clamp(22px,4vw,32px); margin:0; letter-spacing:.3px}
+  .tag{color:var(--muted); font-size:14px}
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0));
+    border:1px solid var(--ring);
+    border-radius:16px; padding:16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  nav{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 4px}
+  .tab{
+    border:1px solid var(--ring); background:#14141a; color:var(--fg);
+    padding:8px 12px; border-radius:999px; cursor:pointer; font-size:14px
+  }
+  .tab[aria-selected="true"]{border-color:transparent; background:linear-gradient(90deg, #16161d, #1c1c24); outline:2px solid #2e2e3a}
+  .controls{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  button{
+    background:linear-gradient(180deg,#2a2a33,#22222a);
+    border:1px solid var(--ring); color:var(--fg);
+    padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600
+  }
+  button:hover{filter:brightness(1.1)}
+  .hint{color:var(--muted); font-size:13px; margin-top:6px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:12px}
+  .card{
+    background:var(--card); border:1px solid var(--ring); border-radius:16px;
+    padding:14px; min-height:180px; position:relative; overflow:hidden
+  }
+  .card .badge{position:absolute; top:10px; right:10px; font-size:12px; color:var(--muted)}
+  .name{font-weight:800; font-size:18px; margin:0 0 6px}
+  .pos{font-size:12px; letter-spacing:.3px; color:var(--accent)}
+  .meaning{color:#ddd; font-size:14px; line-height:1.4}
+  .rev{transform:rotate(180deg)}
+  .footer{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+  .log{margin-top:12px}
+  details summary{cursor:pointer; color:var(--accent2)}
+  .small{font-size:12px; color:var(--muted)}
+  .about{margin-top:16px; color:var(--muted); font-size:14px}
+  .sep{height:1px; background:var(--ring); margin:16px 0}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Arcana Light</h1>
+      <div class="tag">Free Tarot • Daily draw & Past–Present–Future • Private (on your device)</div>
+    </div>
+  </header>
+
+  <div class="panel">
+    <nav>
+      <button class="tab" id="tab-daily" aria-selected="true">🔮 Daily Card</button>
+      <button class="tab" id="tab-ppf" aria-selected="false">🜁 Past–Present–Future</button>
+    </nav>
+
+    <div class="controls">
+      <button id="btn-draw">Draw</button>
+      <button id="btn-shuffle">Shuffle</button>
+      <button id="btn-share">Share</button>
+      <button id="btn-save">Save reading</button>
+    </div>
+    <div class="hint small">Tip: Daily draws are fixed per day so you can reflect. Shuffle clears today’s lock.</div>
+
+    <div id="output" class="grid" aria-live="polite"></div>
+
+    <details class="log">
+      <summary>📜 Reading log (private)</summary>
+      <div id="log-body" class="small"></div>
+    </details>
+
+    <div class="sep"></div>
+    <div class="about">
+      <strong>About:</strong> This site gives short, practical interpretations of the <em>Major Arcana</em>. Your readings are stored only in your browser (localStorage). For entertainment and reflection; not medical, legal, or financial advice.
+      <br/><br/>
+      © <span id="owner">Your Name</span> · <a href="#" id="contact">Contact</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/** ---- Tarot Deck: Major Arcana (22) ---- **/
+const MAJOR = [
+  {n:0, name:"The Fool", up:"new journey, leap of faith, openness", rev:"hesitation, risky leaps, naivety"},
+  {n:1, name:"The Magician", up:"manifestation, will, skill, resourcefulness", rev:"manipulation, scattered energy"},
+  {n:2, name:"The High Priestess", up:"intuition, inner knowing, mystery", rev:"secrets, ignoring intuition"},
+  {n:3, name:"The Empress", up:"nurture, creativity, abundance", rev:"creative block, overdependence"},
+  {n:4, name:"The Emperor", up:"structure, authority, foundations", rev:"rigidity, control issues"},
+  {n:5, name:"The Hierophant", up:"tradition, learning, guidance", rev:"questioning rules, new path"},
+  {n:6, name:"The Lovers", up:"choice, alignment, union", rev:"disharmony, indecision"},
+  {n:7, name:"The Chariot", up:"willpower, victory, direction", rev:"stalling, forcefulness"},
+  {n:8, name:"Strength", up:"courage, compassion, inner calm", rev:"self-doubt, raw emotion"},
+  {n:9, name:"The Hermit", up:"introspection, lantern of truth", rev:"isolation, withdrawal"},
+  {n:10, name:"Wheel of Fortune", up:"cycles, luck, change", rev:"resistance, setbacks"},
+  {n:11, name:"Justice", up:"fairness, truth, consequence", rev:"imbalance, evasiveness"},
+  {n:12, name:"The Hanged Man", up:"new angle, surrender, pause", rev:"delay, needless sacrifice"},
+  {n:13, name:"Death", up:"ending → rebirth, transformation", rev:"clinging, fear of change"},
+  {n:14, name:"Temperance", up:"balance, blending, patience", rev:"excess, misalignment"},
+  {n:15, name:"The Devil", up:"attachments, shadow work", rev:"release, reclaiming power"},
+  {n:16, name:"The Tower", up:"sudden change, revelation", rev:"avoiding the inevitable"},
+  {n:17, name:"The Star", up:"hope, healing, guidance", rev:"doubt, faith tested"},
+  {n:18, name:"The Moon", up:"dreams, intuition, illusion", rev:"fog lifts, clarity emerging"},
+  {n:19, name:"The Sun", up:"success, vitality, warmth", rev:"temporary clouds, overreach"},
+  {n:20, name:"Judgement", up:"awakening, call, review", rev:"self-judgement, hesitation"},
+  {n:21, name:"The World", up:"completion, integration", rev:"loose ends, delay to finish"}
+];
+
+const state = {
+  mode: 'daily', // 'daily' or 'ppf'
+  reading: null
+};
+
+const $ = (s)=>document.querySelector(s);
+const output = $("#output");
+const logBody = $("#log-body");
+
+$("#tab-daily").addEventListener("click", ()=>switchMode('daily'));
+$("#tab-ppf").addEventListener("click", ()=>switchMode('ppf'));
+$("#btn-draw").addEventListener("click", draw);
+$("#btn-shuffle").addEventListener("click", shuffleDay);
+$("#btn-share").addEventListener("click", shareReading);
+$("#btn-save").addEventListener("click", saveReading);
+
+function switchMode(m){
+  state.mode = m;
+  $("#tab-daily").setAttribute("aria-selected", m==='daily');
+  $("#tab-ppf").setAttribute("aria-selected", m==='ppf');
+  render([]);
+}
+
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function dailyStoreKey(){ return `daily-${todayKey()}`; }
+
+function coin(){ return Math.random()<0.5; } // reversed?
+function pickOne(){
+  const card = MAJOR[Math.floor(Math.random()*MAJOR.length)];
+  const reversed = coin();
+  return {name: card.name, pos: reversed?'Reversed':'Upright', meaning: reversed?card.rev:card.up, reversed};
+}
+function pickMany(k){
+  const copy = MAJOR.slice();
+  const res = [];
+  for(let i=0;i<k;i++){
+    const idx = Math.floor(Math.random()*copy.length);
+    const base = copy.splice(idx,1)[0];
+    const reversed = coin();
+    res.push({name: base.name, pos: reversed?'Reversed':'Upright', meaning: reversed?base.rev:base.up, reversed});
+  }
+  return res;
+}
+
+function draw(){
+  if(state.mode==='daily'){
+    const locked = localStorage.getItem(dailyStoreKey());
+    if(locked){
+      state.reading = JSON.parse(locked);
+    }else{
+      state.reading = [{...pickOne(), slot:'Today'}];
+      localStorage.setItem(dailyStoreKey(), JSON.stringify(state.reading));
+    }
+  }else{
+    const three = pickMany(3);
+    // tag slots Past/Present/Future
+    const slots = ['Past','Present','Future'];
+    state.reading = three.map((c,i)=>({...c, slot: slots[i]}));
+  }
+  render(state.reading);
+}
+
+function shuffleDay(){
+  if(state.mode==='daily'){
+    localStorage.removeItem(dailyStoreKey());
+  }
+  state.reading = null;
+  render([]);
+}
+
+function render(cards){
+  output.innerHTML = '';
+  if(!cards || !cards.length){
+    output.innerHTML = `<div class="small" style="opacity:.8">No cards shown yet. Click <strong>Draw</strong> to begin.</div>`;
+    return;
+  }
+  for(const c of cards){
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="badge">${c.slot || ''}</div>
+      <div class="${c.reversed?'rev':''}">
+        <h3 class="name">${c.name}</h3>
+        <div class="pos">${c.pos}</div>
+        <p class="meaning">${c.meaning}</p>
+      </div>
+    `;
+    output.appendChild(el);
+  }
+}
+
+async function shareReading(){
+  if(!state.reading){return;}
+  const title = `Tarot — ${state.mode==='daily'?'Daily Card':'Past–Present–Future'}`;
+  const text = state.reading.map(r=>`${r.slot}: ${r.name} (${r.pos}) — ${r.meaning}`).join(' | ');
+  if(navigator.share){
+    try{ await navigator.share({title, text}); } catch(e){}
+  }else{
+    navigator.clipboard?.writeText(`${title}
+${text}`);
+    alert("Copied to clipboard.");
+  }
+}
+
+function saveReading(){
+  if(!state.reading){return;}
+  const all = JSON.parse(localStorage.getItem('log')||'[]');
+  all.push({ts: Date.now(), mode: state.mode, cards: state.reading});
+  localStorage.setItem('log', JSON.stringify(all));
+  refreshLog();
+}
+
+function refreshLog(){
+  const all = JSON.parse(localStorage.getItem('log')||'[]').slice().reverse();
+  if(!all.length){ logBody.innerHTML = '<div>(empty)</div>'; return; }
+  logBody.innerHTML = all.map(item=>{
+    const d = new Date(item.ts);
+    const lines = item.cards.map(c=>`• ${c.slot}: ${c.name} (${c.pos}) — ${c.meaning}`).join('<br/>');
+    return `<div style="margin:8px 0">
+      <div><strong>${d.toLocaleString()}</strong> — ${item.mode==='daily'?'Daily':'PPF'}</div>
+      <div>${lines}</div>
+    </div>`;
+  }).join('');
+}
+
+refreshLog();
+render([]);
+</script>
+</body>
+</html>
